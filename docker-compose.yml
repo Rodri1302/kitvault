@@ -1,0 +1,25 @@
+# PostgreSQL for local development.
+#   Start:  docker compose up -d
+#   Stop:   docker compose down        (add -v to also delete the data)
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: kitvault-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: kitvault
+      POSTGRES_PASSWORD: kitvault
+      POSTGRES_DB: kitvault
+    ports:
+      # host:container - 5433 on your machine to avoid clashing with a local PostgreSQL
+      - "5433:5432"
+    volumes:
+      - kitvault-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kitvault -d kitvault"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  kitvault-data:

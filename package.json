@@ -1,0 +1,19 @@
+{
+  "name": "kitvault",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KitVault - full-stack CRUD app to manage a football shirt inventory",
+  "scripts": {
+    "setup": "npm install && npm install --prefix server && npm install --prefix client",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "dev": "concurrently -n api,web -c blue,green \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "lint": "npm --prefix server run lint && npm --prefix client run lint",
+    "typecheck": "npm --prefix server run typecheck && npm --prefix client run typecheck",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "format": "npm --prefix server run format && npm --prefix client run format"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

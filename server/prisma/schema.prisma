@@ -1,0 +1,134 @@
+// KitVault data model
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum ShirtStatus {
+  AVAILABLE // listed for sale
+  RESERVED // someone is interested / payment pending
+  SOLD
+}
+
+enum ShirtSize {
+  XS
+  S
+  M
+  L
+  XL
+  XXL
+}
+
+// ---------------------------------------------------------------------------
+// Application models
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  /// bcrypt hash. Null for users that only sign in with an OAuth provider (GitHub).
+  passwordHash  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts Account[]
+  sessions Session[]
+  shirts   Shirt[]
+}
+
+/// Main resource: a football shirt in a user's inventory.
+model Shirt {
+  id          String      @id @default(cuid())
+  title       String
+  description String?
+  status      ShirtStatus @default(AVAILABLE)
+  size        ShirtSize
+  price       Decimal     @db.Decimal(10, 2)
+  season      String?
+  imageUrl    String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Owner (one User -> many Shirts)
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Optional team (one Team -> many Shirts)
+  teamId String?
+  team   Team?   @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([teamId])
+}
+
+/// Second resource (bonus): shared catalogue of clubs / national teams.
+model Team {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  country        String?
+  primaryColor   String   @default("#1F2937")
+  secondaryColor String   @default("#FFFFFF")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  shirts Shirt[]
+}
+
+// ---------------------------------------------------------------------------
+// Auth.js models (used by @auth/prisma-adapter)
+// https://authjs.dev/getting-started/adapters/prisma
+// ---------------------------------------------------------------------------
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
